@@ -15,6 +15,7 @@ export const httpController = {
 	post: {
 		method: 'POST',
 		url: '/mcp/',
+		config: { mcp: true },
 		preHandler: async (request, reply) => authorise.canUseMcp(request, reply),
 		handler: async (request, reply) => {
 
@@ -49,7 +50,7 @@ export const httpController = {
 						result = await commands.execute('mcpService.listTools', {});
 						break;
 					case 'tools/call':
-						result = await commands.execute('mcpService.callTool', { params: request.body.params, mcpAuth: request.mcpAuth });
+						result = await commands.execute('mcpService.callTool', { params: request.body.params, user: request.user });
 						break;
 					case 'resources/list':
 						result = await commands.execute('mcpService.listResources', {});

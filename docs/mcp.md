@@ -33,6 +33,19 @@ was last used. Deleting the row revokes it.
 An MCP auth token only works on `POST /mcp/`. A portal session token is refused
 there, and an MCP token is not a portal session anywhere else.
 
+The MCP service's `onRequest` hook (in `app.js`) resolves the token into
+`request.user`, but only on routes marked `config: { mcp: true }`:
+
+```js
+request.user = { id, role, isMcp: true, clientId, tokenId };
+```
+
+On those routes it clears any portal user first. All other routes, including
+the OAuth consent routes, keep the portal session from core, and the consent
+policies refuse a user with `isMcp`, so an MCP client cannot approve another
+client. On a tool call the controller passes this `user` to the command bus,
+which runs the command's MCP policy whenever `user.isMcp` is true.
+
 | Table | Holds |
 |-------|-------|
 | `oauth_transactions` | One sign-in, from `/authorize` until its code is exchanged |
@@ -160,7 +173,7 @@ commands.register('notificationService.getSingleNotification', async ({ id }) =>
 The handler only points at its entry. Commands that are not exposed have no
 entry and no `mcp` option.
 
-`user` is the signed-in user (`{ id, role }`) and `payload` is the tool's
+`user` is the signed-in user (`{ id, role, isMcp, clientId, tokenId }`) and `payload` is the tool's
 arguments. Throwing refuses the call, and the client sees the message as an
 error result.
 

@@ -301,7 +301,7 @@ commands.register('mcpService.createMcpAuthToken', async ({ grantType, code, cod
  *
  * @param {Object} params
  * @param {string} params.token - MCP auth token
- * @returns {Promise<Object|false>} { user: { id, role }, clientId, tokenId }, or false
+ * @returns {Promise<Object|false>} MCP authenticated user { id, role, isMcp: true, clientId, tokenId }, or false
  */
 commands.register('mcpService.getMcpAuthenticatedUser', async ({ token }) => {
     const authToken = await mcpAuthToken.getByTokenHash({ tokenHash: oauthUtil.sha256Hex({ value: token }) });
@@ -319,7 +319,9 @@ commands.register('mcpService.getMcpAuthenticatedUser', async ({ token }) => {
     await mcpAuthToken.updateLastUsed({ id: authToken.id });
 
     return {
-        user: { id: user.id, role: user.role },
+        id: user.id,
+        role: user.role,
+        isMcp: true,
         clientId: authToken.clientId,
         tokenId: authToken.id
     };

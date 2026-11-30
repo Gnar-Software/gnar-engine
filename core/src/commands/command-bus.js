@@ -39,16 +39,16 @@ export const commandBus = {
      * @param {Object} params
      * @param {string} params.commandName - Full command name, e.g. "userService.getSingleUser"
      * @param {Object} params.payload - Command input
-     * @param {Object} params.mcpAuth - { user: { id, role }, clientId, tokenId }
+     * @param {Object} params.user - MCP authenticated user { id, role, isMcp: true, clientId, tokenId }
      */
-    async authoriseMcp({ commandName, payload, mcpAuth }) {
+    async authoriseMcp({ commandName, payload, user }) {
         const policy = this.mcpPolicies.get(commandName);
 
         if (!policy) {
             throw new UnauthorisedError(`Command ${commandName} is not available over MCP`);
         }
 
-        await policy({ user: mcpAuth.user, payload });
+        await policy({ user, payload });
     },
 
     /**
@@ -58,10 +58,10 @@ export const commandBus = {
 	 * @param {Object} [options]
 	 * @param {boolean} [options.fireAndForget=false] - If true, don't await response
 	 * @param {number} [options.timeout] - Websocket response timeout in ms
-	 * @param {Object} [options.mcpAuth] - MCP authenticated caller, checked against the command's MCP policy
+	 * @param {Object} [options.user] - Calling user, checked against the command's MCP policy when user.isMcp is true
 	 */
 	async execute(fullCommandName, payload, options = {}) {
-		const { fireAndForget = false, mcpAuth } = options;
+		const { fireAndForget = false, user } = options;
 
 		// Monolith - try the handler directly
         if (this.config.architecture == 'modular-monolith') {
@@ -69,8 +69,8 @@ export const commandBus = {
 			if (!handler) {
 				throw new Error(`Command "${fullCommandName}" not registered`);
 			}
-			if (mcpAuth) {
-				await this.authoriseMcp({ commandName: fullCommandName, payload, mcpAuth });
+			if (user?.isMcp) {
+				await this.authoriseMcp({ commandName: fullCommandName, payload, user });
 			}
 			return await handler(payload);
 		}
@@ -86,8 +86,8 @@ export const commandBus = {
                 if (!handler) {
                     throw new Error(`Command "${prefixedCommandName}" not registered`);
                 }
-                if (mcpAuth) {
-                    await this.authoriseMcp({ commandName: prefixedCommandName, payload, mcpAuth });
+                if (user?.isMcp) {
+                    await this.authoriseMcp({ commandName: prefixedCommandName, payload, user });
                 }
                 return await handler(payload);
             }
@@ -98,17 +98,17 @@ export const commandBus = {
                 if (!handler) {
                     throw new Error(`Command "${fullCommandName}" not registered`);
                 }
-                if (mcpAuth) {
-                    await this.authoriseMcp({ commandName: fullCommandName, payload, mcpAuth });
+                if (user?.isMcp) {
+                    await this.authoriseMcp({ commandName: fullCommandName, payload, user });
                 }
                 return await handler(payload);
             }
 
             // Fire and forget message queue
             if (fireAndForget) {
-                // the message queue doesn't carry mcpAuth, so the policy could not be checked
-                if (mcpAuth) {
-                    throw new Error('mcpAuth cannot be sent with fireAndForget');
+                // the message queue doesn't carry the user, so the MCP policy could not be checked
+                if (user?.isMcp) {
+                    throw new Error('An MCP user cannot be sent with fireAndForget');
                 }
 
                 messageAndForget(serviceName, {

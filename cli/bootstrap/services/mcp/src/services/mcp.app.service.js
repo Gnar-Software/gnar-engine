@@ -175,17 +175,17 @@ export const mcp = {
      * @param {Object} params
      * @param {Object} params.tool - Tool
      * @param {Object} params.toolArguments - Tool arguments, used as the command payload
-     * @param {Object} params.mcpAuth - MCP authenticated caller, checked by the command's MCP policy in the owning service
+     * @param {Object} params.user - MCP authenticated user, checked by the command's MCP policy in the owning service
      * @returns {Promise<Object>} MCP tools/call result { content, structuredContent, isError }
      */
-    async executeTool({ tool, toolArguments, mcpAuth }) {
+    async executeTool({ tool, toolArguments, user }) {
 
         // execute the tool command
         let result;
         try {
-            result = await commands.execute(tool.commandName, toolArguments, { timeout: tool.timeout, mcpAuth });
+            result = await commands.execute(tool.commandName, toolArguments, { timeout: tool.timeout, user });
         } catch (commandError) {
-            logger.error(`MCP tool ${tool.name} failed for user ${mcpAuth.user.id} (token ${mcpAuth.tokenId}): ${commandError.message}`);
+            logger.error(`MCP tool ${tool.name} failed for user ${user.id} (token ${user.tokenId}): ${commandError.message}`);
 
             return {
                 content: [{ type: 'text', text: commandError.message }],

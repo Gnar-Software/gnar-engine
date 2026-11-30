@@ -442,7 +442,7 @@ export const wsManager = {
         // request from peer
         if (msg.type === 'request' && msg.commandName) {
             try {
-                const result = await commandBus.execute(msg.commandName, msg.payload, { mcpAuth: msg.mcpAuth });
+                const result = await commandBus.execute(msg.commandName, msg.payload, { user: msg.user });
                 this.sendResponse({ 
                     ws: ws,
                     messageId: msg.messageId,
@@ -488,7 +488,7 @@ export const wsManager = {
      * @param {Object} payload - Command input
      * @param {Object} [options]
      * @param {number} [options.timeout=10000] - Response timeout in ms
-     * @param {Object} [options.mcpAuth] - MCP authenticated caller, checked by the peer
+     * @param {Object} [options.user] - Calling user, the peer checks the MCP policy when user.isMcp is true
      */
     async send(serviceName, commandName, payload, options = {}) {
         const timeoutMs = options.timeout || 10000;
@@ -513,7 +513,7 @@ export const wsManager = {
         }
 
         const messageId = uuidv4();
-        const msg = { type: 'request', messageId, commandName, payload, mcpAuth: options.mcpAuth };
+        const msg = { type: 'request', messageId, commandName, payload, user: options.user };
 
         ws.send(JSON.stringify(msg));
 

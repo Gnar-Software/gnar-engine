@@ -40,7 +40,8 @@ export const initDbConnection = async (config) => {
                     password: config.password,
                     database: config.database,
                     connectionLimit: config.connectionLimit,
-                    queueLimit: config.queueLimit
+                    queueLimit: config.queueLimit,
+                    allowPublicKeyRetrieval: config.allowPublicKeyRetrieval
                 });
 
             default:
@@ -90,9 +91,10 @@ const initMongoDbConnection = async ({ host, user, password, database, port = 27
  * @param {string} config.database - MySQL database name.
  * @param {number} [config.connectionLimit=10] - Maximum number of connections in the pool.
  * @param {number} [config.queueLimit=20] - Maximum number of queued connection requests.
+ * @param {boolean} [config.allowPublicKeyRetrieval=false] - Let the driver fetch the server's RSA key over a non-TLS connection, which caching_sha2_password needs for a user's first login after MySQL starts. Only enable it where the network to MySQL is private.
  * @returns {Promise<mysql.Pool>} The MySQL connection pool.
  */
-const initMysqlConnection = async ({ host, user, password, database, connectionLimit = 10, queueLimit = 20, maxRetries = 5 }) => {
+const initMysqlConnection = async ({ host, user, password, database, connectionLimit = 10, queueLimit = 20, maxRetries = 5, allowPublicKeyRetrieval = false }) => {
     if (db) return db;
 
     let retries = 0;
@@ -103,7 +105,8 @@ const initMysqlConnection = async ({ host, user, password, database, connectionL
                 host,
                 user,
                 password,
-                database
+                database,
+                allowPublicKeyRetrieval
             });
 
             loggerService.info('Establishing new MySQL pool...');
@@ -116,7 +119,8 @@ const initMysqlConnection = async ({ host, user, password, database, connectionL
                 connectionLimit: connectionLimit,
                 queueLimit: queueLimit,
                 enableKeepAlive: true,
-                keepAliveInitialDelay: 0
+                keepAliveInitialDelay: 0,
+                allowPublicKeyRetrieval: allowPublicKeyRetrieval
             });
 
             // Manual keep alives every 1 minute
@@ -157,9 +161,10 @@ const initMysqlConnection = async ({ host, user, password, database, connectionL
  * @param {string} config.user - MySQL user.
  * @param {string} config.password - MySQL password.
  * @param {string} config.database - MySQL database name.
+ * @param {boolean} config.allowPublicKeyRetrieval - Let the driver fetch the server's RSA key over a non-TLS connection.
  * @returns {Promise<void>}
  */
-const assertDbExists = async ({ host, user, password, database }) => {
+const assertDbExists = async ({ host, user, password, database, allowPublicKeyRetrieval }) => {
     loggerService.info(`[assertDbExists] Attempting to connect to MySQL on host ${host} as ${user}`);
     loggerService.info(`[assertDbExists] Target DB: ${database}`);
 
@@ -170,7 +175,7 @@ const assertDbExists = async ({ host, user, password, database }) => {
     }
 
     try {
-        const connection = await mysql.createConnection({ host, user, password });
+        const connection = await mysql.createConnection({ host, user, password, allowPublicKeyRetrieval });
 
         loggerService.info(`[assertDbExists] Connected to MySQL, asserting database '${database}'`);
         const [result] = await connection.query(`CREATE DATABASE IF NOT EXISTS \`${database}\``);

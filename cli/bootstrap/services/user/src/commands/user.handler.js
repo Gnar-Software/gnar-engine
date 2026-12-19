@@ -1,4 +1,5 @@
 import { config } from '../config.js';
+import { userMcp } from '../mcp/user.mcp.js';
 import { user } from '../services/user.service.js';
 import { auth } from '../services/authentication.service.js';
 import { commands, logger, error, utils } from '@gnar-engine/core';
@@ -108,6 +109,8 @@ commands.register('userService.getSingleUser', async ({ id, email }) => {
     } else {
         throw new error.badRequest('User email or id required');
     }
+}, {
+    mcp: userMcp.getSingleUser
 });
 
 
@@ -123,6 +126,8 @@ commands.register('userService.getManyUsers', async ({ pageSize, pageNum, ids, o
 
     const result = await user.getAll({ pageNum, pageSize, ids, orderBy });
     return result;
+}, {
+    mcp: userMcp.getManyUsers
 });
 
 
@@ -145,6 +150,8 @@ commands.register('userService.searchUsers', async ({ term, pageSize, pageNum })
     const result =  await user.search({ term, keys, pageSize, pageNum });
 
     return result;
+}, {
+    mcp: userMcp.searchUsers
 });
 
 
@@ -207,6 +214,8 @@ commands.register('userService.createUserWithRandomPassword', async ({ users, se
     }
 
     return createdNewUsers;
+}, {
+    mcp: userMcp.createUserWithRandomPassword
 });
 
 
@@ -338,6 +347,8 @@ commands.register('userService.updateUser', async ({ id, newUserData }) => {
         email: newUserData.email ?? userObj.email ?? '',
         role: newUserData.role ?? userObj.role ?? config.defaultUserRole
     });
+}, {
+    mcp: userMcp.updateUser
 });
 
 
@@ -357,6 +368,8 @@ commands.register('userService.deleteUser', async ({ id }) => {
     }
 
     return await user.delete({ id: id });
+}, {
+    mcp: userMcp.deleteUser
 });
 
 
@@ -433,6 +446,8 @@ commands.register('userService.requestPasswordReset', async ({ email, createComp
         logger.error(err.message, 'Password reset request failed');
         return { success: false };
     }
+}, {
+    mcp: userMcp.requestPasswordReset
 });
 
 /**
